@@ -2,10 +2,18 @@
   "name": "autoria-clone",
   "version": "1.0.0",
   "description": "AutoRia clone backend (Node.js + Express + TypeScript + MongoDB)",
-  "main": "index.js",
+  "main": "dist/src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/server.js",
+    "dev": "tsx watch src/server.ts",
+    "seed": "tsx src/scripts/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
+    "build:postman": "tsx scripts/build-postman.ts"
   },
+  "engines": { "node": ">=18" },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lmliliia/BE-Node.js-final-test.git"
@@ -17,5 +25,34 @@
   "bugs": {
     "url": "https://github.com/lmliliia/BE-Node.js-final-test/issues"
   },
-  "homepage": "https://github.com/lmliliia/BE-Node.js-final-test#readme"
+  "homepage": "https://github.com/lmliliia/BE-Node.js-final-test#readme",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "joi": "^18.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.24.15",
+    "multer": "^2.5.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.7",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/swagger-ui-express": "^4.1.8",
+    "eslint": "^10.17.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
 }
