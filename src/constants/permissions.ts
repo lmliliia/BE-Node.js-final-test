@@ -1,0 +1,23 @@
+// Єдиний словник пермішинів. Ролі = набір пермішинів, що зберігається в БД,
+// тому нові ролі (автосалон: admin/manager/sales/mechanic) додаються даними, а не кодом.
+export default Object.freeze({
+    ALL: '*',
+    ADVERT_CREATE: 'advert:create',
+    ADVERT_UPDATE_OWN: 'advert:update:own',
+    ADVERT_DELETE_OWN: 'advert:delete:own',
+    ADVERT_UPDATE_DEALERSHIP: 'advert:update:dealership',
+    ADVERT_DELETE_DEALERSHIP: 'advert:delete:dealership',
+    ADVERT_UPDATE_ANY: 'advert:update:any',
+    ADVERT_DELETE_ANY: 'advert:delete:any',
+    ADVERT_MODERATE: 'advert:moderate',
+    ADVERT_STATS_ANY: 'advert:stats:any',
+    SELLER_CONTACT: 'seller:contact',
+    CATALOG_MANAGE: 'catalog:manage',
+    BRAND_REQUEST_CREATE: 'brand-request:create',
+    BRAND_REQUEST_MANAGE: 'brand-request:manage',
+    USER_READ: 'user:read',
+    USER_BAN: 'user:ban',
+    MANAGER_CREATE: 'user:create:manager',
+    PREMIUM_PURCHASE: 'account:premium:purchase',
+    CURRENCY_REFRESH: 'currency:refresh',
+});
