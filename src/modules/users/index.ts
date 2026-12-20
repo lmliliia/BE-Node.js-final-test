@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Joi, password, objectId } from '../../utils/schemas';
+import { Joi, password, objectId, email } from '../../utils/schemas';
 import validate from '../../middlewares/validate';
 import { authenticate, authorize } from '../../middlewares/auth';
 import asyncHandler from '../../utils/asyncHandler';
@@ -11,7 +11,7 @@ import P from '../../constants/permissions';
 const router = Router();
 
 const managerSchema = Joi.object({
-    email: Joi.string().email().required(),
+    email: email.required(),
     password: password.required(),
     firstName: Joi.string().min(2).max(50).required(),
     lastName: Joi.string().min(2).max(50).required(),

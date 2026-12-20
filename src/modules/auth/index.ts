@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Joi, password } from '../../utils/schemas';
+import { Joi, password, email } from '../../utils/schemas';
 import validate from '../../middlewares/validate';
 import { authenticate } from '../../middlewares/auth';
 import asyncHandler from '../../utils/asyncHandler';
@@ -13,16 +13,16 @@ import { SELF_REGISTER_ROLES } from '../../constants/roles';
 const router = Router();
 
 const registerSchema = Joi.object({
-    email: Joi.string().email().required(),
+    email: email.required(),
     password: password.required(),
     firstName: Joi.string().min(2).max(50).required(),
     lastName: Joi.string().min(2).max(50).required(),
     phone: Joi.string().pattern(/^\+?\d{10,15}$/),
     role: Joi.string().valid(...SELF_REGISTER_ROLES).default('buyer'),
 });
-const loginSchema = Joi.object({ email: Joi.string().email().required(), password: Joi.string().required() });
+const loginSchema = Joi.object({ email: email.required(), password: Joi.string().required() });
 const refreshSchema = Joi.object({ refreshToken: Joi.string().required() });
-const forgotSchema = Joi.object({ email: Joi.string().email().required() });
+const forgotSchema = Joi.object({ email: email.required() });
 const resetSchema = Joi.object({ token: Joi.string().required(), password: password.required() });
 const changeSchema = Joi.object({ oldPassword: Joi.string().required(), newPassword: password.required() });
 
