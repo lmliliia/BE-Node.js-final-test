@@ -4,6 +4,8 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import loadModules from './modules';
 import { notFound, errorHandler } from './middlewares/errorHandler';
+import swaggerUi from 'swagger-ui-express';
+import openapi from './docs/openapi';
 
 const app = express();
 app.use(cors());
@@ -14,7 +16,7 @@ app.get('/health', (_req, res) => res.json({
     status: 'ok',
     db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
 }));
-
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 loadModules().forEach((m) => app.use(`/api${m.path}`, m.router));
 
 app.use(notFound);
