@@ -5,3 +5,6 @@ dist
 *.log
 uploads/*
 !uploads/.gitkeep
+.postman
+postman/.postman
+postman/postman
