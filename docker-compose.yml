@@ -1,0 +1,40 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: autoria-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: rootpassword
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  app:
+    build: .
+    container_name: autoria-app
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      APP_URL: http://localhost:3000
+      # Локальний Mongo з docker-compose. Для хмари підставте Atlas URI (див. README)
+      MONGO_URI: ${MONGO_URI:-mongodb://root:rootpassword@mongo:27017/autoria?authSource=admin}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-docker_access_secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-docker_refresh_secret}
+      JWT_ACTION_SECRET: ${JWT_ACTION_SECRET:-docker_action_secret}
+      MAIL_MODE: ${MAIL_MODE:-mock}
+      CURRENCY_MODE: ${CURRENCY_MODE:-mock}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      ADMIN_EMAIL: admin@autoria.test
+      ADMIN_PASSWORD: Admin123!
+    volumes:
+      - uploads_data:/app/uploads
+
+volumes:
+  mongo_data:
+  uploads_data:
