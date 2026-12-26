@@ -2,7 +2,7 @@ import env from '../config/env';
 import CurrencyRate from '../models/CurrencyRate';
 import { convert } from '../utils/money';
 
-const PRIVAT_URL = 'https://api.privatbank.ua/p24api/pall?json&exchange&coursid=5';
+const PRIVAT_URL = 'https://api.privatbank.ua/p24api/pubinfo?json&exchange&coursid=5';
 const today = (): string => new Date().toISOString().slice(0, 10);
 
 interface Pair { buy: number; sale: number }

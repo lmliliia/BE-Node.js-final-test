@@ -28,7 +28,7 @@ const POPULATE: PopulateOptions[] = [
 ];
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const textOf = (a: { title?: string | null; description?: string | null }): string => `${a.title || ''} ${a.description || ''}`;
+const textOf = (a: { title?: string | null; description?: string | null; city?: string | null }): string => `${a.title || ''} ${a.description || ''} ${a.city || ''}`;
 const idOf = (v: unknown): string => String((v as { _id?: unknown })._id ?? v);
 
 type Access = 'any' | 'own' | 'dealership' | null;
@@ -64,6 +64,21 @@ async function applyPrice(advert: AdvertDoc, price: { amount: number; currency: 
     advert.exchangeRate = currency.snapshot(rate);
 }
 
+/** Перераховує ціни всіх оголошень за останнім курсом (викликається після оновлення курсу). */
+export async function recalcPrices(): Promise<void> {
+    const rate = await currency.getLatest();
+    const exchangeRate = currency.snapshot(rate);
+    const save = (ops: Parameters<typeof Advert.bulkWrite>[0]) => Advert.bulkWrite(ops);
+    let ops: Parameters<typeof Advert.bulkWrite>[0] = [];
+    for await (const a of Advert.find().select('price').lean().cursor()) {
+        if (!a.price) continue;
+        const prices = currency.convert(a.price.amount, a.price.currency as Currency, rate as never);
+        ops.push({ updateOne: { filter: { _id: a._id }, update: { $set: { prices, exchangeRate } }, timestamps: false } });
+        if (ops.length === 500) { await save(ops); ops = []; }
+    }
+    if (ops.length) await save(ops);
+}
+
 async function notifyModerators(advert: AdvertDoc, owner: UserDoc): Promise<void> {
     await mail.send({
         to: await moderatorEmails(),
@@ -73,13 +88,14 @@ async function notifyModerators(advert: AdvertDoc, owner: UserDoc): Promise<void
 }
 
 // ---------- CRUD ----------
-export async function create(user: UserDoc, body: CreateAdvertDto): Promise<{ advert: AdvertDoc; profanity: string[] }> {
-    if (!user.isPremium()) {
-        const count = await Advert.countDocuments({ owner: user.id });
-        if (count >= BASIC_ADVERT_LIMIT) {
-            throw ApiError.forbidden(`Basic account can publish only ${BASIC_ADVERT_LIMIT} advert. Upgrade to premium for unlimited adverts`);
-        }
-    }
+export async function create(
+    user: UserDoc,
+    body: CreateAdvertDto,
+    { unlimited = false } = {},
+): Promise<{ advert: AdvertDoc; profanity: string[] }> {
+    const limited = !unlimited && !user.isPremium();
+    const limitError = () => ApiError.forbidden(`Basic account can publish only ${BASIC_ADVERT_LIMIT} advert. Upgrade to premium for unlimited adverts`);
+    if (limited && (await Advert.countDocuments({ owner: user.id })) >= BASIC_ADVERT_LIMIT) throw limitError();
     await assertCarExists(body.brand, body.model);
 
     const advert = new Advert({
@@ -93,12 +109,19 @@ export async function create(user: UserDoc, body: CreateAdvertDto): Promise<{ ad
         mileage: body.mileage,
         region: body.region,
         city: body.city,
+        ...(limited ? { basicSlot: user.id } : {}),
     });
     await applyPrice(advert, { amount: body.price, currency: body.currency });
 
     const hits = profanity.check(textOf(advert));
     advert.status = hits.length ? S.NEEDS_EDIT : S.ACTIVE;
-    await advert.save();
+    try {
+        await advert.save();
+    } catch (e) {
+        // 11000 = паралельний запит уже зайняв єдиний слот базового акаунту
+        if (limited && (e as { code?: number }).code === 11000) throw limitError();
+        throw e;
+    }
     await advert.populate(POPULATE);
     return { advert, profanity: hits };
 }
@@ -131,9 +154,13 @@ export async function update(ctx: AuthCtx, id: string, body: UpdateAdvertDto) {
         });
     }
 
-    const hits = profanity.check(textOf(advert));
+    // Лексику перевіряємо лише коли змінився текст: зміна ціни не забирає спробу і не скасовує схвалення
+    const textChanged = ['title', 'description', 'city'].some((path) => advert.isModified(path));
+    const hits = textChanged ? profanity.check(textOf(advert)) : [];
     let justDeactivated = false;
-    if (!hits.length) {
+    if (!textChanged) {
+        // статус не змінюється
+    } else if (!hits.length) {
         advert.status = S.ACTIVE;
     } else if (access === 'any') {
         advert.status = S.NEEDS_EDIT;
@@ -154,7 +181,12 @@ export async function update(ctx: AuthCtx, id: string, body: UpdateAdvertDto) {
 
 export async function remove(ctx: AuthCtx, id: string): Promise<void> {
     const advert = await findOrFail(id);
-    if (!canManage(ctx, advert, 'delete')) throw ApiError.forbidden('You cannot delete this advert');
+    const access = canManage(ctx, advert, 'delete');
+    if (!access) throw ApiError.forbidden('You cannot delete this advert');
+    // Інакше 3 спроби обходяться видаленням і повторним створенням
+    if (advert.status === S.INACTIVE && access !== 'any') {
+        throw ApiError.forbidden('Advert is inactive and waits for manager review');
+    }
     await advert.deleteOne();
     await AdvertView.deleteMany({ advert: id });
 }

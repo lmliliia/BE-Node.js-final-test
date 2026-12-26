@@ -13,7 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "build:postman": "tsx scripts/build-postman.ts"
   },
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=20.19.0" },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lmliliia/BE-Node.js-final-test.git"

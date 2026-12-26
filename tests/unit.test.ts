@@ -14,6 +14,13 @@ test('profanity: detects cyrillic, latin and homoglyph', () => {
     assert.ok(profanity.check('xуй').length > 0); // латинська x
 });
 
+test('profanity: prefixes and compound words', () => {
+    for (const word of ['нахуй', 'заєбись', 'распиздяй', 'бля', 'motherfucker', 'bullshit']) {
+        assert.ok(profanity.check(word).length > 0, word);
+    }
+    assert.deepStrictEqual(profanity.check('страхування, рубля, хуліган, Dickens'), []);
+});
+
 test('money: conversion through UAH with sale rate', () => {
     const rate = { usd: { sale: 40 }, eur: { sale: 50 } };
     assert.deepStrictEqual(convert(100, 'USD', rate), { UAH: 4000, USD: 100, EUR: 80 });

@@ -1256,11 +1256,11 @@
                 {
                   "key": "images",
                   "type": "file",
-                  "src": []
+                  "src": "postman/test-car.png"
                 }
               ]
             },
-            "description": "У Body -> form-data оберіть будь-який jpg/png/webp. Без S3 файл збережеться локально в /uploads.",
+            "description": "Тестовий файл postman/test-car.png. Якщо Postman його не знайшов, виберіть вручну в Body -> form-data.",
             "url": {
               "raw": "{{baseUrl}}/api/adverts/{{advertId}}/images",
               "host": [
@@ -1283,7 +1283,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"pm.response.json().advert.status === 'active'\", () => pm.expect(pm.response.json().advert.status === 'active').to.be.true);"
                 ]
               }
             }
@@ -1773,6 +1774,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"pm.response.json().advert.status === 'needs_edit'\", () => pm.expect(pm.response.json().advert.status === 'needs_edit').to.be.true);",
                   "let j = {}; try { j = pm.response.json(); } catch (e) {}",
                   "try { const v = j.advert.id; if (v !== undefined) pm.collectionVariables.set('badAdvertId', v); } catch (e) {}"
                 ]
@@ -1915,7 +1917,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"pm.response.json().advert.status === 'inactive'\", () => pm.expect(pm.response.json().advert.status === 'inactive').to.be.true);"
                 ]
               }
             }

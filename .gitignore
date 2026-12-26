@@ -8,3 +8,5 @@ uploads/*
 .postman
 postman/.postman
 postman/postman
+
+.DS_Store

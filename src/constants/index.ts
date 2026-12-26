@@ -6,6 +6,8 @@ export const ADVERT_STATUS = { ACTIVE: 'active', NEEDS_EDIT: 'needs_edit', INACT
 export type AdvertStatus = (typeof ADVERT_STATUS)[keyof typeof ADVERT_STATUS];
 
 export const MAX_EDIT_ATTEMPTS = 3;
+// Позначка для оголошень, прихованих через бан власника (щоб повернути їх після розбану)
+export const BANNED_OWNER_NOTE = 'Owner is banned';
 export const BASIC_ADVERT_LIMIT = 1;
 export const MAX_IMAGES = 10;
 

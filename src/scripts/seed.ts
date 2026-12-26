@@ -42,7 +42,7 @@ const DEMO_USERS: DemoUser[] = [
 
 export async function seedBase(): Promise<void> {
     for (const r of DEFAULT_ROLES) {
-        await Role.updateOne({ name: r.name }, { $set: { permissions: r.permissions } }, { upsert: true });
+        await Role.updateOne({ name: r.name }, { $setOnInsert: { permissions: r.permissions } }, { upsert: true });
     }
     const admin = await Role.findOne({ name: ROLES.ADMIN });
     if (!admin) throw new Error('Admin role missing');

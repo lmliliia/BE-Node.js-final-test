@@ -67,8 +67,10 @@ const contactSchema = Joi.object({
 
 type PageQuery = { page?: number; limit?: number; status?: string };
 const ctx = (req: Request): AuthCtx => ({ user: req.user, can: req.can });
-const owned = (a: AdvertDoc) => present.advert(a, { forOwner: true });
-const ownerIdOf = (a: AdvertDoc): string => String((a.owner as unknown as { _id: unknown })._id);
+const ownerIdOf = (a: AdvertDoc): string => String((a.owner as unknown as { _id?: unknown } | null)?._id ?? a.owner);
+const canSeeViews = (req: Request, a: AdvertDoc): boolean => !!req.user
+    && (req.can(P.ADVERT_STATS_ANY) || (req.user.isPremium() && ownerIdOf(a) === req.user.id));
+const owned = (req: Request) => (a: AdvertDoc) => present.advert(a, { forOwner: true, showViews: canSeeViews(req, a) });
 
 // ---- публічні ----
 router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => {
@@ -79,23 +81,26 @@ router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => 
 // ---- кабінет продавця / модерація (мають бути ДО /:id) ----
 router.get('/my', authenticate, validate(mineSchema, 'query'), asyncHandler(async (req, res) => {
     const { items, meta } = await adverts.listMine(req.user, req.query as unknown as PageQuery);
-    res.json(present.page(items, meta, owned));
+    res.json(present.page(items, meta, owned(req)));
 }));
 router.get('/moderation/queue', authenticate, authorize(P.ADVERT_MODERATE), validate(queueSchema, 'query'), asyncHandler(async (req, res) => {
     const { items, meta } = await adverts.moderationQueue(req.query as unknown as PageQuery);
-    res.json(present.page(items, meta, owned));
+    res.json(present.page(items, meta, owned(req)));
 }));
 
 router.get('/:id', optionalAuth, validate(idSchema, 'params'), asyncHandler(async (req, res) => {
     const advert = await adverts.getOne(req.user ? ctx(req) : null, String(req.params.id));
     const isOwner = !!req.user && ownerIdOf(advert) === req.user.id;
-    res.json(present.advert(advert, { forOwner: isOwner || (!!req.user && req.can(P.ADVERT_MODERATE)) }));
+    res.json(present.advert(advert, {
+        forOwner: isOwner || (!!req.user && req.can(P.ADVERT_MODERATE)),
+        showViews: canSeeViews(req, advert),
+    }));
 }));
 
 router.post('/', authenticate, authorize(P.ADVERT_CREATE), validate(createSchema), asyncHandler(async (req, res) => {
-    const { advert, profanity } = await adverts.create(req.user, req.body as CreateAdvertDto);
+    const { advert, profanity } = await adverts.create(req.user, req.body as CreateAdvertDto, { unlimited: req.can(P.ALL) });
     res.status(201).json({
-        advert: owned(advert),
+        advert: owned(req)(advert),
         ...(profanity.length ? {
             warning: 'The advert contains inappropriate words and was not published. Edit it to pass the check',
             profanity,
@@ -107,7 +112,7 @@ router.post('/', authenticate, authorize(P.ADVERT_CREATE), validate(createSchema
 router.patch('/:id', authenticate, validate(idSchema, 'params'), validate(updateSchema), asyncHandler(async (req, res) => {
     const { advert, profanity, attemptsLeft } = await adverts.update(ctx(req), String(req.params.id), req.body as UpdateAdvertDto);
     res.json({
-        advert: owned(advert),
+        advert: owned(req)(advert),
         ...(profanity.length ? {
             warning: advert.status === 'inactive'
                 ? 'Edit attempts exhausted. The advert is inactive and was sent to a manager for review'
@@ -124,7 +129,7 @@ router.delete('/:id', authenticate, validate(idSchema, 'params'), asyncHandler(a
 }));
 
 router.post('/:id/images', authenticate, validate(idSchema, 'params'), upload.array('images', 5), asyncHandler(async (req, res) => {
-    res.json(owned(await adverts.addImages(ctx(req), String(req.params.id), req.files as Express.Multer.File[])));
+    res.json(owned(req)(await adverts.addImages(ctx(req), String(req.params.id), req.files as Express.Multer.File[])));
 }));
 
 router.get('/:id/statistics', authenticate, validate(idSchema, 'params'), asyncHandler(async (req, res) => {
@@ -137,7 +142,7 @@ router.post('/:id/contact', authenticate, authorize(P.SELLER_CONTACT), validate(
 }));
 
 router.patch('/:id/moderation', authenticate, authorize(P.ADVERT_MODERATE), validate(idSchema, 'params'), validate(moderateSchema), asyncHandler(async (req, res) => {
-    res.json(owned(await adverts.moderate(String(req.params.id), req.body as ModerateDto)));
+    res.json(owned(req)(await adverts.moderate(String(req.params.id), req.body as ModerateDto)));
 }));
 
 export default { name: 'adverts', path: '/adverts', router };

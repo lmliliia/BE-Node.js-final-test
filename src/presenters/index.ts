@@ -27,7 +27,8 @@ export const user = (u: UserDoc) => {
 
 interface PopulatedOwner { id: string; firstName?: string; lastName?: string; phone?: string; accountType?: string }
 
-export const advert = (a: AdvertDoc, { forOwner = false } = {}) => {
+// showViews: статистику бачить лише преміум-власник або менеджер/адмін
+export const advert = (a: AdvertDoc, { forOwner = false, showViews = false } = {}) => {
     const o = a.owner as unknown as PopulatedOwner;
     const owner = o && o.firstName
         ? { id: o.id, name: `${o.firstName} ${o.lastName}`, phone: o.phone, accountType: o.accountType }
@@ -48,7 +49,7 @@ export const advert = (a: AdvertDoc, { forOwner = false } = {}) => {
         status: a.status,
         ...(forOwner ? { editAttempts: a.editAttempts, moderationNote: a.moderationNote } : {}),
         images: a.images,
-        views: a.views,
+        ...(showViews ? { views: a.views } : {}),
         owner,
         createdAt: a.createdAt,
         updatedAt: a.updatedAt,

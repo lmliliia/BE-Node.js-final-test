@@ -23,12 +23,12 @@ services:
       PORT: 3000
       APP_URL: http://localhost:3000
       # Локальний Mongo з docker-compose. Для хмари підставте Atlas URI (див. README)
-      MONGO_URI: ${MONGO_URI:-mongodb://root:rootpassword@mongo:27017/autoria?authSource=admin}
+      MONGO_URI: ${DOCKER_MONGO_URI:-mongodb://root:rootpassword@mongo:27017/autoria?authSource=admin}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-docker_access_secret}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-docker_refresh_secret}
       JWT_ACTION_SECRET: ${JWT_ACTION_SECRET:-docker_action_secret}
       MAIL_MODE: ${MAIL_MODE:-mock}
-      CURRENCY_MODE: ${CURRENCY_MODE:-mock}
+      CURRENCY_MODE: ${CURRENCY_MODE:-live}
       SEED_DEMO: ${SEED_DEMO:-true}
       ADMIN_EMAIL: admin@autoria.test
       ADMIN_PASSWORD: Admin123!

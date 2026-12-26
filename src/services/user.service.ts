@@ -1,10 +1,11 @@
 import bcrypt from 'bcryptjs';
 import env from '../config/env';
 import User, { UserDoc, roleOf } from '../models/User';
+import Advert from '../models/Advert';
 import Role from '../models/Role';
 import ApiError from '../utils/ApiError';
 import { ROLES } from '../constants/roles';
-import { ACCOUNT_TYPES } from '../constants';
+import { ACCOUNT_TYPES, ADVERT_STATUS, BANNED_OWNER_NOTE } from '../constants';
 import P from '../constants/permissions';
 import * as pg from '../utils/pagination';
 import { Paged, UserInput } from '../types';
@@ -57,6 +58,12 @@ export async function setBan(actor: UserDoc, actorPerms: string[], targetId: str
     target.isBanned = banned;
     target.banReason = banned ? reason || 'Violation of platform rules' : null;
     await target.save();
+    // Оголошення забаненого ховаємо, після розбану повертаємо саме їх
+    if (banned) {
+        await Advert.updateMany({ owner: target.id, status: ADVERT_STATUS.ACTIVE }, { status: ADVERT_STATUS.INACTIVE, moderationNote: BANNED_OWNER_NOTE });
+    } else {
+        await Advert.updateMany({ owner: target.id, moderationNote: BANNED_OWNER_NOTE }, { status: ADVERT_STATUS.ACTIVE, moderationNote: null });
+    }
     if (banned) {
         await tokens.revokeAll(target.id);
         await mail.send({ to: target.email, subject: 'Your account has been banned', text: `Reason: ${target.banReason}` });

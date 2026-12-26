@@ -32,10 +32,13 @@ const advertSchema = new Schema({
     moderationNote: { type: String, default: null },
     images: { type: [String], default: [] },
     views: { type: Number, default: 0 },
+    // Заповнюється лише для базового акаунту: унікальний індекс не дає обійти ліміт паралельними запитами
+    basicSlot: { type: Schema.Types.ObjectId },
 }, { timestamps: true });
 
 advertSchema.index({ status: 1, brand: 1, model: 1, region: 1 });
 advertSchema.index({ status: 1, createdAt: -1 });
+advertSchema.index({ basicSlot: 1 }, { unique: true, partialFilterExpression: { basicSlot: { $type: 'objectId' } } });
 
 export type IAdvert = InferSchemaType<typeof advertSchema>;
 export type AdvertDoc = HydratedDocument<IAdvert>;

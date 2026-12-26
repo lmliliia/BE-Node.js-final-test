@@ -11,6 +11,7 @@ interface ReqOpts {
     status?: number;
     save?: [string, string][];
     desc?: string;
+    check?: string[];
 }
 
 const events = (pre?: string[], test?: string[]) => [
@@ -19,9 +20,10 @@ const events = (pre?: string[], test?: string[]) => [
 ];
 
 function r(name: string, method: string, url: string, opts: ReqOpts = {}) {
-    const { token, body, form, pre, status = 200, save = [], desc } = opts;
+    const { token, body, form, pre, status = 200, save = [], desc, check = [] } = opts;
     const [p, qs] = url.split('?');
     const test = [`pm.test('Status is ${status}', () => pm.response.to.have.status(${status}));`];
+    check.forEach((c) => test.push(`pm.test(${JSON.stringify(c)}, () => pm.expect(${c}).to.be.true);`));
     if (save.length) test.push('let j = {}; try { j = pm.response.json(); } catch (e) {}');
     save.forEach(([v, expr]) => {
         test.push(`try { const v = ${expr}; if (v !== undefined) pm.collectionVariables.set('${v}', v); } catch (e) {}`);
@@ -160,10 +162,10 @@ const collection = {
             }),
             r('Upload images (multipart)', 'POST', '/api/adverts/{{advertId}}/images', {
                 token: 'newSellerToken',
-                form: [{ key: 'images', type: 'file', src: [] }],
-                desc: 'У Body -> form-data оберіть будь-який jpg/png/webp. Без S3 файл збережеться локально в /uploads.',
+                form: [{ key: 'images', type: 'file', src: 'postman/test-car.png' }],
+                desc: 'Тестовий файл postman/test-car.png. Якщо Postman його не знайшов, виберіть вручну в Body -> form-data.',
             }),
-            r('Update advert (price in EUR)', 'PATCH', '/api/adverts/{{advertId}}', { token: 'newSellerToken', body: { price: 27000, currency: 'EUR' } }),
+            r('Update advert (price in EUR)', 'PATCH', '/api/adverts/{{advertId}}', { token: 'newSellerToken', body: { price: 27000, currency: 'EUR' }, check: ["pm.response.json().advert.status === 'active'"] }),
             r('Statistics as BASIC -> 403', 'GET', '/api/adverts/{{advertId}}/statistics', { token: 'newSellerToken', status: 403 }),
             r('Public list + filters + pagination', 'GET', '/api/adverts?page=1&limit=5&sort=price_asc&currency=USD&region=Київ'),
             r('Public advert details (counts a view)', 'GET', '/api/adverts/{{advertId}}'),
@@ -199,12 +201,14 @@ const collection = {
                 body: badAdvert(),
                 save: [['badAdvertId', 'j.advert.id']],
                 desc: 'status = needs_edit, у відповіді profanity[] та attemptsLeft.',
+                check: ["pm.response.json().advert.status === 'needs_edit'"],
             }),
             r('Edit attempt 1 (still bad)', 'PATCH', '/api/adverts/{{badAdvertId}}', { token: 'sellerPremiumToken', body: { description: 'Still shit' } }),
             r('Edit attempt 2 (still bad)', 'PATCH', '/api/adverts/{{badAdvertId}}', { token: 'sellerPremiumToken', body: { description: 'Still shit again' } }),
             r('Edit attempt 3 -> INACTIVE + email to manager', 'PATCH', '/api/adverts/{{badAdvertId}}', {
                 token: 'sellerPremiumToken',
                 body: { description: 'Last shit' },
+                check: ["pm.response.json().advert.status === 'inactive'"],
                 desc: 'Після 3-ї невдалої спроби статус inactive; лист менеджерам видно в консолі сервера (MAIL_MODE=mock).',
             }),
             r('Edit attempt 4 -> 403 (locked)', 'PATCH', '/api/adverts/{{badAdvertId}}', { token: 'sellerPremiumToken', status: 403, body: { description: 'Clean text now' } }),

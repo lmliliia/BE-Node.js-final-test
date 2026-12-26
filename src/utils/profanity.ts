@@ -3,15 +3,16 @@ import env from '../config/env';
 // Список легко розширюється через EXTRA_BAD_WORDS у .env (початки слів, через кому).
 const CYR_STEMS = [
     'хуй', 'хуя', 'хує', 'хуї', 'пізд', 'пизд', 'єбан', 'ебан', 'єбат', 'ебат', 'їбат', 'єбл', 'бляд', 'блят',
-    'мудак', 'гандон', 'залуп', 'сука', 'суки', 'сучк', 'підор', 'пидор', 'шлюх', 'курв', 'підар', 'пидар',
+    'мудак', 'гандон', 'залуп', 'сука', 'суки', 'сучк', 'підор', 'пидор', 'шлюх', 'курв', 'підар', 'пидар', 'єбис', 'ебис', 'їбал', 'їбан',
     ...env.extraBadWords.map((w) => w.toLowerCase()),
 ];
-const LAT_WORDS = ['fuck', 'shit', 'bitch', 'asshole', 'cunt', 'dick', 'bastard', 'whore'];
-
 const cyr = "[а-яіїєґё'’]";
-// Слово має починатися з "поганого" кореня (lookbehind) і може мати будь-яке закінчення
-const CYR_RE = new RegExp(`(?<!${cyr})(?:${CYR_STEMS.join('|')})${cyr}*`, 'giu');
-const LAT_RE = new RegExp(`\\b(?:${LAT_WORDS.join('|')})[a-z]*`, 'gi');
+// Дозволені префікси перед коренем: "на...", "по...", "за..." тощо
+const PREFIX = '(?:за|на|по|пере|при|під|від|роз|рас|вы|ви|ни|ні|до|ах|о|у|з|с)?';
+// Слово = [префікс] + корінь + будь-яке закінчення; окремо слово "бля"
+const CYR_RE = new RegExp(`(?<!${cyr})(?:${PREFIX}(?:${CYR_STEMS.join('|')})${cyr}*|бля(?!${cyr}))`, 'giu');
+// fuck/shit шукаємо всередині слова (motherfucker, bullshit), решту лише на початку
+const LAT_RE = /[a-z]*(?:fuck|shit)[a-z]*|\b(?:bitch|asshole|cunt|bastard|whore)[a-z]*|\bdick(?:s|head)?\b/gi;
 
 // Захист від підміни кирилиці латиницею (x -> х, p -> р ...)
 const HOMOGLYPHS: Record<string, string> = {

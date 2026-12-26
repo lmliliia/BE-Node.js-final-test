@@ -14,10 +14,17 @@ export async function listModels(brandId: string) {
     return CarModel.find({ brand: brandId }).sort({ name: 1 });
 }
 
-export const createBrand = (name: string) => Brand.create({ name });
+// Порівняння назв без урахування регістру: "BMW" і "bmw" це одна марка
+const sameName = (name: string) => new RegExp(`^${name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+
+export async function createBrand(name: string) {
+    if (await Brand.exists({ name: sameName(name) })) throw ApiError.conflict('Brand already exists');
+    return Brand.create({ name });
+}
 
 export async function createModel(brandId: string, name: string) {
     if (!(await Brand.exists({ _id: brandId }))) throw ApiError.notFound('Brand not found');
+    if (await CarModel.exists({ brand: brandId, name: sameName(name) })) throw ApiError.conflict('Model already exists');
     return CarModel.create({ brand: brandId, name });
 }
 
